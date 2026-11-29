@@ -23,10 +23,10 @@ the expert said, each with an ID and the lines it cites. Build from them; never 
    the expert said. Write at least one test per rule you implement, using the rule's own examples
    and thresholds.
 4. **Ask instead of guessing.** For each open question or conflict that blocks the change, offer to
-   send an Extraction to the person who knows: prepare it with
-   `rulefoundry_prepare_extraction_request` (topic: the question; `participantMode: email` with the
-   address the user gives), ask its one question, and create it only on their yes, as the
-   `use-rulefoundry-extractions` skill describes. One question to the Project's twin
+   send an Extraction to the person who knows. When the user says yes and gives their address,
+   create it in one call with `rulefoundry_create_extraction_request` (topic: the question;
+   `participantMode: email` with that address), as the `use-rulefoundry-extractions` skill
+   describes. One question to the Project's twin
    (`rulefoundry_ask_twin`) can settle something already recorded; `status: unknown` means it is
    not recorded.
 

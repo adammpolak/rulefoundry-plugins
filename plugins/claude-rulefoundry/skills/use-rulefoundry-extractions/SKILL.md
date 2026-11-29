@@ -11,10 +11,12 @@ cites the line where it was said, and anything still unconfirmed stays an open q
 ways in, in these words, when the user is new or unsure:
 
 - **Interview me.** The user gives a topic ("how I approve refunds"). Create a request with
-  `participantMode: self` (a preview first, then their yes). The interview itself happens by voice
-  on RuleFoundry's own page: the RuleFoundry card in the chat offers **Open in RuleFoundry**, and
-  the `appUrl` it returns opens the same interview. In Claude Code, give the user the `appUrl` to
-  open in their browser.
+  `participantMode: self` at once, in one call. In Claude chat that call opens RuleFoundry's live
+  interview beside the chat, where the user talks by voice (or types, where the microphone is not
+  available) and the rules appear as they go; there is no second call to make. When
+  `rulefoundry_open_interview` is not listed, the RuleFoundry card offers **Open in RuleFoundry**,
+  and the `appUrl` it returns opens the same interview. In Claude Code, give the user the `appUrl`
+  to open in their browser.
 - **Ask someone else.** Who, and what they should talk through. Create a request with
   `participantMode: email`; RuleFoundry emails that person and interviews them.
 - **Build from what is already captured.** Find the finished Extraction or the Project, read its
@@ -31,13 +33,24 @@ not offered here. If the user has a recording, send them to the app's Project pa
 
 Use the bundled RuleFoundry MCP server for RuleFoundry account and Extraction state. Do not inspect local files or infer access from the conversation.
 
+## When nothing is captured yet
+
+When a listing, a search, the library or the artifact list comes back empty and RuleFoundry adds
+that nothing is captured yet, the user is new. Say what RuleFoundry does in two sentences, then
+offer the two ways in as sentences they can send: "Interview me about how I approve refunds" (by
+voice on RuleFoundry's page) and "Send my colleague an interview about how she closes the books"
+(RuleFoundry emails them). When they choose, call `rulefoundry_create_extraction_request` straight
+away, with nothing asked first. Never run the interview yourself in the chat, and never describe business logic RuleFoundry
+has not produced.
+
 ## Capability boundary
 
 This plugin can discover permitted Extractions, read artifacts produced by completed Extractions,
 read a Project's knowledge base and ask its twin, create one new request with self or an external
 email participant, and send a request whose email did not arrive to the address the user gives. It
 does not conduct an interview itself: the person talks with RuleFoundry's interviewer on
-RuleFoundry's page. It cannot delete an Extraction or artifact, or change anything else about one.
+RuleFoundry's page, opened beside the chat or in the browser. It cannot delete an Extraction or
+artifact, or change anything else about one.
 
 If the user selects an unfinished Extraction, report its status and return its `appUrl`. The human
 must complete the Extraction in RuleFoundry. Claude must never invent an artifact, expose a
@@ -80,25 +93,26 @@ conflicts and the sources. `rules` holds the same rules as data.
 
 ## Create a request
 
-- Use `rulefoundry_create_extraction_request` only when the user asks to capture missing logic.
-- Creating takes two steps, and RuleFoundry holds the confirmation. First, as soon as the user asks
-  and before asking them anything, call `rulefoundry_prepare_extraction_request` with `topic`,
-  `description`, `participantMode` and, for an external participant, `participantEmail`. It is
-  read-only and returns `created: false`: it creates nothing and sends nothing. Pass
-  `expectedMinutes` (10, 20, 30, 45 or 60) only when the user asks for a specific length; otherwise
-  omit it. The interviewer paces itself and ends when the participant has nothing left to add.
-  Never mention or ask about call length or a time limit unless the user raised it.
-- Ask its `question` as your one question and end your turn: it covers the go-ahead and, when the
-  user has Projects, whether to start a new Project named after the topic or add it to one of
-  theirs. Never ask your own confirmation before or after it, never ask about the Project
-  separately, and never choose for them. The message that asked for the Extraction is not a yes,
-  even when it names the topic.
-- When they say yes, call `rulefoundry_create_extraction_request` with the same values,
-  `confirmCreateAndSend: true`, the preview's `idempotencyKey` and, if they chose an existing
-  Project, its `projectId` from `projects` (omit it for a new Project). Without that key it only
-  returns the preview again. If they change anything, prepare again. Reuse a confirmed key only to
-  retry the exact same values. External email notification is part of creation. Preparing,
-  creating and exact replay require `extractions:write`.
+- Use `rulefoundry_create_extraction_request` whenever the user wants their own or a colleague's
+  know-how captured.
+- The user's request is the go-ahead. Call `rulefoundry_create_extraction_request` at once, in the
+  same turn, with `topic` in their words (and `description` when they said more), `participantMode`
+  and, for someone else, `participantEmail`. One call creates it. Ask nothing first: no
+  confirmation, no Project, no workspace and no call length, and never ask your own confirmation
+  before or after it. Claude's own permission prompt for the tool, when it shows one, is the only
+  confirmation.
+- For someone else, use only an email address the user gave. If they gave none, ask for it (the only
+  question that may come first), and never guess or complete an address.
+- Omit `workspaceId` (the user's own workspace) and `projectId`: where Projects are on, the
+  Extraction joins the user's Project named like the topic, or else a new Project named after the
+  topic, and can be moved later. Pass `projectId` only when the user asked for a Project whose id
+  you know. Pass `expectedMinutes` (10, 20, 30, 45 or 60) only when the user asks for a specific
+  length; otherwise omit it. The interviewer paces itself and ends when the participant has nothing
+  left to add. Never mention or ask about call length or a time limit unless the user raised it.
+- Repeating the same request returns the same Extraction and never emails twice: the same values
+  within ten minutes, or the same optional `idempotencyKey` (a key that created a request is bound
+  to its values). External email notification is part of creation. Creating and replay require
+  `extractions:write`.
 - Read `emailDelivery`: `sent` means our email service accepted it; `delivered` and `bounced` are
   what the recipient's mail server reported; `failed` means it could not be sent; `unknown` means
   no outcome was recorded. The request exists in every case. Return its ID and `appUrl`; do not
@@ -117,8 +131,10 @@ conflicts and the sources. `rules` holds the same rules as data.
 - Topics are limited to 180 characters and descriptions to 4000. If RuleFoundry reports an
   external-request cooldown or hourly limit, relay it and do not evade it with altered keys or
   recipients.
-- Creating the request does not consume quota. For a self Extraction, share `appUrl`: the
-  interview starts when the user opens it and starts talking.
+- Creating the request does not consume quota. For a self Extraction in Claude chat, the create
+  call itself opens the interview beside the chat; also share `appUrl`. Use
+  `rulefoundry_open_interview` when they ask to continue their own unfinished interview here; it
+  opens only their own self Extraction.
 - This plugin creates RuleFoundry-led requests only. It cannot select Silent Partner, attest
   capture consent, choose media sources, or begin capture.
 - Never expose or ask for an invite token or request URL, and never use the broader lifecycle tools.
