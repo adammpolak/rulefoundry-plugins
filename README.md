@@ -78,8 +78,8 @@ Unblock-File .\install-cursor.ps1
 ```
 
 Claude Code supports macOS, Linux, and Windows. Install it with Anthropic's
-recommended platform package, then add the pinned RuleFoundry marketplace from
-inside a Claude Code session.
+recommended platform package, then add the RuleFoundry marketplace from inside
+a Claude Code session.
 
 macOS or Linux:
 
@@ -96,13 +96,16 @@ winget install Anthropic.ClaudeCode
 All platforms, after running `claude`:
 
 ```text
-/plugin marketplace add https://github.com/adammpolak/rulefoundry-plugins.git#v1.0.0
-/plugin install claude-rulefoundry@rulefoundry
+/plugin marketplace add adammpolak/rulefoundry-plugins
+/plugin install rulefoundry@rulefoundry
 /reload-plugins
 ```
 
+If you added the marketplace at `#v1.0.0` before, run
+`/plugin marketplace remove rulefoundry` and add it again.
+
 For Claude Cowork, open **Customize -> Plugins -> Add marketplace**, enter
-`adammpolak/rulefoundry-plugins`, and install `claude-rulefoundry`. The direct
+`adammpolak/rulefoundry-plugins`, and install `rulefoundry`. The direct
 marketplace works now; Anthropic's public directory review remains pending.
 
 GitHub Copilot CLI has a native cross-platform repository installer, so no
