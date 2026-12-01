@@ -41,5 +41,5 @@ Depending on the task, the skill can produce:
 The skill never manufactures an expert decision. Missing, ambiguous, or
 conflicting logic remains visibly unresolved.
 
-Maintained by RuleFoundry, Inc., the company behind RuleFoundry. RuleFoundry is not
+Maintained by RuleFoundry, Inc. The RuleFoundry app is not
 required to install or use this plugin.
