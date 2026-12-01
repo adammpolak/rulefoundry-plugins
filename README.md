@@ -1,3 +1,5 @@
+![RuleFoundry: business logic for the agentic enterprise](assets/readme-banner.png)
+
 # RuleFoundry Plugins
 
 Give Claude Code, Cursor, Codex, GitHub Copilot or ChatGPT the business rules

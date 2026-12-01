@@ -11,6 +11,7 @@
   "homepage": "https://rulefoundry.com/integrations",
   "repository": "https://github.com/adammpolak/rulefoundry-plugins",
   "license": "Apache-2.0",
+  "logo": "assets/rulefoundry-logo-main.png",
   "keywords": ["rulefoundry", "mcp", "business-logic", "extractions", "artifacts"],
   "skills": "./skills/",
   "mcpServers": "./mcp.json"
