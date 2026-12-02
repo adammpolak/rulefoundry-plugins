@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+import sys
 from pathlib import Path
 
 
@@ -9,6 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 MCP_URL = "https://app-api.rulefoundry.com/mcp/plugins"
 VERSION = "1.0.0"
 LICENSE = "Apache-2.0"
+# The only author, owner, developer and copyright holder these packages may name.
+HOLDER = "RuleFoundry, Inc."
+# "Copyright", an optional (c) or ©, the year or years, then whoever holds it.
+COPYRIGHT = re.compile(
+    r"Copyright\s+(?:\(c\)\s*|©\s*)?\d{4}(?:\s*[-–,]\s*\d{4})*\s+(?P<holder>.*)",
+    re.IGNORECASE,
+)
 TOOLS = {
     "rulefoundry_list_workspaces",
     "rulefoundry_list_extractions",
@@ -27,9 +36,91 @@ def load(path: str) -> dict:
     return json.loads(target.read_text(encoding="utf-8"))
 
 
-def require(value: bool, message: str) -> None:
+FAILURES: list[str] = []
+
+
+def require(value: object, message: str) -> None:
+    # Collect rather than stop, so one failure never hides the next.
     if not value:
-        raise SystemExit(message)
+        FAILURES.append(message)
+
+
+def identity_fields(node: object, where: str = ""):
+    """Yield (location, value) for every author.name, owner.name and developerName."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{where}.{key}" if where else key
+            if key in ("author", "owner"):
+                # An author given as a bare string has no name field; it must still be the holder.
+                yield (f"{here}.name", value.get("name")) if isinstance(value, dict) else (here, value)
+            elif key == "developerName":
+                yield here, value
+            else:
+                yield from identity_fields(value, here)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from identity_fields(value, f"{where}[{index}]")
+
+
+def holder_of(statement: str) -> str | None:
+    match = COPYRIGHT.search(statement)
+    return match["holder"].strip() if match else None
+
+
+def check_identity() -> None:
+    manifests = sorted(
+        path
+        for path in ROOT.rglob("*.json")
+        if path.name in {"plugin.json", "marketplace.json"} and ".git" not in path.parts
+    )
+    require(manifests, "no plugin.json or marketplace.json found")
+    for path in manifests:
+        name = path.relative_to(ROOT)
+        fields = list(identity_fields(json.loads(path.read_text(encoding="utf-8"))))
+        if path.name == "plugin.json":
+            require(
+                any(location == "author.name" for location, _ in fields),
+                f"{name}: author.name is missing",
+            )
+        for location, value in fields:
+            require(value == HOLDER, f"{name}: {location} is {value!r}, expected {HOLDER!r}")
+
+    notice = [line.strip() for line in (ROOT / "NOTICE").read_text(encoding="utf-8").splitlines()]
+    statements = [
+        line for line in notice if re.search(r"copyright|©|\(c\)|developed by", line, re.IGNORECASE)
+    ]
+    require(
+        any(holder_of(line) for line in statements),
+        f"NOTICE must carry a copyright line naming {HOLDER!r}",
+    )
+    for line in statements:
+        developer = re.search(r"developed by (.*)$", line, re.IGNORECASE)
+        named = holder_of(line) or (developer[1] if developer else None)
+        require(named == HOLDER, f"NOTICE line {line!r} must name {HOLDER!r} and no one else")
+
+    license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    marker = "APPENDIX: How to apply the Apache License to your work."
+    appendix = license_text.split(marker, 1)[1] if marker in license_text else ""
+    require(appendix, "LICENSE is missing the Apache License appendix")
+    appendix_lines = [
+        line.strip() for line in appendix.splitlines() if line.strip().lower().startswith("copyright")
+    ]
+    require(
+        len(appendix_lines) == 1,
+        f"LICENSE appendix must hold one copyright line, found {len(appendix_lines)}",
+    )
+    for line in appendix_lines:
+        require(holder_of(line) == HOLDER, f"LICENSE appendix line {line!r} must name {HOLDER!r}")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = re.search(r"^## License[ \t]*\n(.*?)(?=^## |\Z)", readme, re.MULTILINE | re.DOTALL)
+    require(section, "README.md has no License section")
+    license_line = " ".join(section[1].split()) if section else ""
+    require(
+        (holder_of(license_line) or "").startswith(f"{HOLDER} Licensed under "),
+        f"README.md License line must read 'Copyright <year> {HOLDER} Licensed under ...',"
+        f" found {license_line[:80]!r}",
+    )
 
 
 def main() -> None:
@@ -130,7 +221,19 @@ def main() -> None:
         require(stale_license not in text, f"stale non-public license in {path}")
         private_repo_name = "rulefoundry" + "-app"
         require(private_repo_name not in text, f"private app repository reference in {path}")
+        for line in text.splitlines():
+            holder = holder_of(line)
+            require(
+                holder is None or holder.startswith(HOLDER),
+                f"{path.relative_to(ROOT)}: copyright line {line.strip()!r} must name {HOLDER!r}",
+            )
 
+    check_identity()
+
+    if FAILURES:
+        for message in FAILURES:
+            print(f"FAIL: {message}", file=sys.stderr)
+        raise SystemExit(f"RuleFoundry public plugin validation failed: {len(FAILURES)} problem(s)")
     print("RuleFoundry public plugin validation passed")
 
 
