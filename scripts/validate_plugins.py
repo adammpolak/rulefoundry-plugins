@@ -2,13 +2,37 @@
 from __future__ import annotations
 
 import json
+import re
+import sys
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 MCP_URL = "https://app-api.rulefoundry.com/mcp/plugins"
-VERSION = "1.0.0"
+# Each package is released on its own version line, the one its marketplace has seen (since
+# 2026-11-18, when the Claude plugin moved on without the others). A release raises its pin here,
+# in the manifest and in its marketplace entry, in the same change.
+VERSIONS = {
+    "Codex": "1.0.0",
+    "Claude": "1.3.0",
+    "Copilot": "1.0.0",
+    "expert-logic-to-code": "1.0.0",
+    "Cursor": "1.0.0",
+}
+# server.json follows the version published in the MCP Registry, which never goes back.
+REGISTRY_VERSION = "1.4.2"
+# The Claude plugin starts an interview in one call (2026-11-29) and must not ask the model to
+# confirm first; the others still describe the confirmed create.
+ONE_STEP_START = {"claude-rulefoundry"}
+CONFIRMED_CREATE = {"rulefoundry-extractions", "copilot-rulefoundry", "cursor-rulefoundry"}
 LICENSE = "Apache-2.0"
+# The only author, owner, developer and copyright holder these packages may name.
+HOLDER = "RuleFoundry, Inc."
+# "Copyright", an optional (c) or ©, the year or years, then whoever holds it.
+COPYRIGHT = re.compile(
+    r"Copyright\s+(?:\(c\)\s*|©\s*)?\d{4}(?:\s*[-–,]\s*\d{4})*\s+(?P<holder>.*)",
+    re.IGNORECASE,
+)
 TOOLS = {
     "rulefoundry_list_workspaces",
     "rulefoundry_list_extractions",
@@ -27,9 +51,91 @@ def load(path: str) -> dict:
     return json.loads(target.read_text(encoding="utf-8"))
 
 
-def require(value: bool, message: str) -> None:
+FAILURES: list[str] = []
+
+
+def require(value: object, message: str) -> None:
+    # Collect rather than stop, so one failure never hides the next.
     if not value:
-        raise SystemExit(message)
+        FAILURES.append(message)
+
+
+def identity_fields(node: object, where: str = ""):
+    """Yield (location, value) for every author.name, owner.name and developerName."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{where}.{key}" if where else key
+            if key in ("author", "owner"):
+                # An author given as a bare string has no name field; it must still be the holder.
+                yield (f"{here}.name", value.get("name")) if isinstance(value, dict) else (here, value)
+            elif key == "developerName":
+                yield here, value
+            else:
+                yield from identity_fields(value, here)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from identity_fields(value, f"{where}[{index}]")
+
+
+def holder_of(statement: str) -> str | None:
+    match = COPYRIGHT.search(statement)
+    return match["holder"].strip() if match else None
+
+
+def check_identity() -> None:
+    manifests = sorted(
+        path
+        for path in ROOT.rglob("*.json")
+        if path.name in {"plugin.json", "marketplace.json"} and ".git" not in path.parts
+    )
+    require(manifests, "no plugin.json or marketplace.json found")
+    for path in manifests:
+        name = path.relative_to(ROOT)
+        fields = list(identity_fields(json.loads(path.read_text(encoding="utf-8"))))
+        if path.name == "plugin.json":
+            require(
+                any(location == "author.name" for location, _ in fields),
+                f"{name}: author.name is missing",
+            )
+        for location, value in fields:
+            require(value == HOLDER, f"{name}: {location} is {value!r}, expected {HOLDER!r}")
+
+    notice = [line.strip() for line in (ROOT / "NOTICE").read_text(encoding="utf-8").splitlines()]
+    statements = [
+        line for line in notice if re.search(r"copyright|©|\(c\)|developed by", line, re.IGNORECASE)
+    ]
+    require(
+        any(holder_of(line) for line in statements),
+        f"NOTICE must carry a copyright line naming {HOLDER!r}",
+    )
+    for line in statements:
+        developer = re.search(r"developed by (.*)$", line, re.IGNORECASE)
+        named = holder_of(line) or (developer[1] if developer else None)
+        require(named == HOLDER, f"NOTICE line {line!r} must name {HOLDER!r} and no one else")
+
+    license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    marker = "APPENDIX: How to apply the Apache License to your work."
+    appendix = license_text.split(marker, 1)[1] if marker in license_text else ""
+    require(appendix, "LICENSE is missing the Apache License appendix")
+    appendix_lines = [
+        line.strip() for line in appendix.splitlines() if line.strip().lower().startswith("copyright")
+    ]
+    require(
+        len(appendix_lines) == 1,
+        f"LICENSE appendix must hold one copyright line, found {len(appendix_lines)}",
+    )
+    for line in appendix_lines:
+        require(holder_of(line) == HOLDER, f"LICENSE appendix line {line!r} must name {HOLDER!r}")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = re.search(r"^## License[ \t]*\n(.*?)(?=^## |\Z)", readme, re.MULTILINE | re.DOTALL)
+    require(section, "README.md has no License section")
+    license_line = " ".join(section[1].split()) if section else ""
+    require(
+        (holder_of(license_line) or "").startswith(f"{HOLDER} Licensed under "),
+        f"README.md License line must read 'Copyright <year> {HOLDER} Licensed under ...',"
+        f" found {license_line[:80]!r}",
+    )
 
 
 def main() -> None:
@@ -47,9 +153,32 @@ def main() -> None:
     claude_marketplace = load(".claude-plugin/marketplace.json")
     cursor_marketplace = load(".cursor-plugin/marketplace.json")
 
-    manifests = (codex, claude, copilot, community, cursor)
-    for manifest in manifests:
-        require(manifest.get("version") == VERSION, "all plugin versions must match the release")
+    manifests = {
+        "Codex": codex,
+        "Claude": claude,
+        "Copilot": copilot,
+        "expert-logic-to-code": community,
+        "Cursor": cursor,
+    }
+    for label, manifest in manifests.items():
+        require(
+            manifest.get("version") == VERSIONS[label],
+            f"{label} plugin version is {manifest.get('version')!r}, expected {VERSIONS[label]!r}",
+        )
+    claude_entries = [
+        entry
+        for entry in claude_marketplace.get("plugins", [])
+        if entry.get("source") == "./plugins/claude-rulefoundry"
+    ]
+    require(
+        [entry.get("version") for entry in claude_entries] == [claude.get("version")],
+        "the Claude marketplace entry's version must match the Claude plugin's",
+    )
+    require(
+        cursor_marketplace.get("metadata", {}).get("version") == cursor.get("version"),
+        "the Cursor marketplace version must match the Cursor plugin's",
+    )
+    for manifest in manifests.values():
         require(manifest.get("license") == LICENSE, "all plugins must use Apache-2.0")
         require(
             manifest.get("repository") == "https://github.com/adammpolak/rulefoundry-plugins",
@@ -100,7 +229,10 @@ def main() -> None:
         "https://rulefoundry.com" not in community_skill,
         "community Copilot skill must not contain promotional RuleFoundry links",
     )
-    require(registry["version"] == VERSION, "MCP Registry version must match the release")
+    require(
+        registry["version"] == REGISTRY_VERSION,
+        f"MCP Registry version is {registry['version']!r}, expected {REGISTRY_VERSION!r}",
+    )
     require(
         registry["remotes"] == [{"type": "streamable-http", "url": MCP_URL}],
         "MCP Registry remote must identify the public endpoint",
@@ -109,16 +241,26 @@ def main() -> None:
     require(claude_marketplace["name"] == "rulefoundry", "Claude marketplace name is incorrect")
     require(cursor_marketplace["name"] == "rulefoundry", "Cursor marketplace name is incorrect")
 
-    for skill in ROOT.glob("plugins/*/skills/use-rulefoundry-extractions/SKILL.md"):
+    skills = sorted(ROOT.glob("plugins/*/skills/use-rulefoundry-extractions/SKILL.md"))
+    packages = {skill.relative_to(ROOT).parts[1] for skill in skills}
+    require(
+        packages == ONE_STEP_START | CONFIRMED_CREATE,
+        f"use-rulefoundry-extractions skills found in {sorted(packages)}; each must be listed as"
+        " one-step or confirmed",
+    )
+    for skill in skills:
         text = skill.read_text(encoding="utf-8")
-        for phrase in (
-            "confirmCreateAndSend: true",
-            "idempotencyKey",
-            "does not consume quota",
-            "appUrl",
-            "completed",
-        ):
-            require(phrase.lower() in text.lower(), f"{skill} is missing {phrase}")
+        package = skill.relative_to(ROOT).parts[1]
+        phrases = ["idempotencyKey", "does not consume quota", "appUrl", "completed"]
+        if package in CONFIRMED_CREATE:
+            phrases.append("confirmCreateAndSend: true")
+        for phrase in phrases:
+            require(phrase.lower() in text.lower(), f"{skill.relative_to(ROOT)} is missing {phrase}")
+        if package in ONE_STEP_START:
+            require(
+                "confirmcreateandsend" not in text.lower(),
+                f"{skill.relative_to(ROOT)} starts in one step and must not mention confirmCreateAndSend",
+            )
 
     for path in ROOT.rglob("*"):
         if not path.is_file() or ".git" in path.parts:
@@ -127,10 +269,22 @@ def main() -> None:
             continue
         text = path.read_text(encoding="utf-8")
         stale_license = "Proprie" + "tary"
-        require(stale_license not in text, f"stale non-public license in {path}")
+        require(stale_license not in text, f"stale non-public license in {path.relative_to(ROOT)}")
         private_repo_name = "rulefoundry" + "-app"
-        require(private_repo_name not in text, f"private app repository reference in {path}")
+        require(private_repo_name not in text, f"private app repository reference in {path.relative_to(ROOT)}")
+        for line in text.splitlines():
+            holder = holder_of(line)
+            require(
+                holder is None or holder.startswith(HOLDER),
+                f"{path.relative_to(ROOT)}: copyright line {line.strip()!r} must name {HOLDER!r}",
+            )
 
+    check_identity()
+
+    if FAILURES:
+        for message in FAILURES:
+            print(f"FAIL: {message}", file=sys.stderr)
+        raise SystemExit(f"RuleFoundry public plugin validation failed: {len(FAILURES)} problem(s)")
     print("RuleFoundry public plugin validation passed")
 
 
