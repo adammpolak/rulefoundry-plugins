@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "rulefoundry",
   "displayName": "RuleFoundry",
-  "version": "1.3.0",
-  "description": "Get requirements right, fast: interview the person who knows, get cited business rules, and build from them.",
+  "version": "1.3.1",
+  "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
   "author": {
     "name": "RuleFoundry, Inc.",
     "email": "adam@rulefoundry.com",

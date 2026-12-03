@@ -1,7 +1,7 @@
 {
   "name": "rulefoundry-extractions",
-  "description": "Extract business logic",
-  "version": "1.0.0",
+  "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
+  "version": "1.0.1",
   "author": {
     "name": "RuleFoundry, Inc.",
     "email": "adam@rulefoundry.com",
