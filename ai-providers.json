@@ -26,15 +26,15 @@
       "disclosure_name": "OpenAI",
       "named_in_disclosure": true,
       "role": "Runs spoken interviews (realtime voice model, gpt-realtime-2.1) and transcribes them (gpt-4o-transcribe, gpt-realtime-whisper); also reviews finished calls for RuleFoundry's own operations.",
-      "verified_in": "The voice interview (OpenAI Realtime API), transcription of recordings and calls, and the operations review of finished calls."
+      "verified_in": "The voice interview (OpenAI Realtime API) and its transcription, and the operations review of finished calls."
     },
     {
       "id": "deepgram",
       "name": "Deepgram",
       "disclosure_name": "Deepgram",
       "named_in_disclosure": false,
-      "role": "Transcription (nova-3) in Assist a live conversation; the speech service also has a Deepgram text-to-speech voice. Not named in the disclosure (Adam named only Gemini and OpenAI).",
-      "verified_in": "The speech service: speech-to-text for Assist a live conversation, and a text-to-speech voice."
+      "role": "Transcription (nova-3) of uploaded screen recordings and in Assist a live conversation; the speech service also has a Deepgram text-to-speech voice. Not named in the disclosure (Adam named only Gemini and OpenAI).",
+      "verified_in": "Recording transcription and the speech service: speech-to-text for uploaded recordings and Assist a live conversation, and a text-to-speech voice."
     },
     {
       "id": "elevenlabs",
