@@ -1,0 +1,48 @@
+{
+  "about": "The AI model providers behind RuleFoundry's tools, and the files that must disclose them. One source of truth: when a provider changes, edit this file, then whatever scripts/validate_plugins.py flags. The app keeps the same list in its release/ai-providers.json, where a backend test fails when the code's providers and the list differ. Also update the Claude connector and plugin listing text, and gtm/ai-visibility/identity.md in the company repo.",
+  "decided": "Adam, 2026-12-03: name Gemini and OpenAI in the plugin disclosure (the Claude directory refused d1207a8: 'Another model writes the answer: not stated').",
+  "verified": {
+    "where": "RuleFoundry app source (private), main",
+    "commit": "be215bd5",
+    "date": "2026-12-03"
+  },
+  "disclosure_marker": "written by AI models",
+  "disclosure_files": [
+    "README.md",
+    "plugins/claude-rulefoundry/README.md"
+  ],
+  "providers": [
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini",
+      "disclosure_name": "Gemini",
+      "named_in_disclosure": true,
+      "role": "Writes the business rules (the brain, the citation reader and the Finish checks) and the Logic Twin's answers.",
+      "verified_in": "The brain's rule writing, citation reader and Finish checks; the Logic Twin (Gemini API)."
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "disclosure_name": "OpenAI",
+      "named_in_disclosure": true,
+      "role": "Runs spoken interviews (realtime voice model, gpt-realtime-2.1) and transcribes them (gpt-4o-transcribe, gpt-realtime-whisper); also reviews finished calls for RuleFoundry's own operations.",
+      "verified_in": "The voice interview (OpenAI Realtime API), transcription of recordings and calls, and the operations review of finished calls."
+    },
+    {
+      "id": "deepgram",
+      "name": "Deepgram",
+      "disclosure_name": "Deepgram",
+      "named_in_disclosure": false,
+      "role": "Transcription (nova-3) in Assist a live conversation; the speech service also has a Deepgram text-to-speech voice. Not named in the disclosure (Adam named only Gemini and OpenAI).",
+      "verified_in": "The speech service: speech-to-text for Assist a live conversation, and a text-to-speech voice."
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "disclosure_name": "ElevenLabs",
+      "named_in_disclosure": false,
+      "role": "Speaks the Logic Twin's answers in the interviewee's cloned voice (eleven_flash_v2_5). Voice synthesis only; it writes nothing. Not named in the disclosure.",
+      "verified_in": "The Logic Twin's cloned voice."
+    }
+  ]
+}

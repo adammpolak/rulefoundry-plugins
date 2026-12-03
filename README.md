@@ -11,6 +11,10 @@ recording, and writes the rules in plain language with open questions kept
 apart. These plugins let your assistant search and read those finished rules,
 or send someone an interview request after you confirm it.
 
+Answers from RuleFoundry's tools are written by AI models that RuleFoundry, Inc. calls from its
+own servers, not by the assistant you're using: Google's Gemini writes the business rules and the
+Logic Twin's answers, and OpenAI's realtime model runs spoken interviews and transcribes them.
+
 - What RuleFoundry is, its limits and prices: https://rulefoundry.com/facts
 - How to give coding agents your business rules:
   https://rulefoundry.com/business-rules-for-coding-agents

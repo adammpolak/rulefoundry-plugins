@@ -138,6 +138,59 @@ def check_identity() -> None:
     )
 
 
+def check_disclosure(root: Path = ROOT) -> list[str]:
+    """Problems with the AI-provider disclosure, as listed in ai-providers.json (empty when it holds).
+
+    Every file in disclosure_files must hold a paragraph with the disclosure marker that names every
+    provider marked named_in_disclosure. The list is the one source of truth: change it, then fix
+    what this flags.
+    """
+    path = root / "ai-providers.json"
+    if not path.is_file():
+        return ["ai-providers.json is missing"]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    providers = data.get("providers") or []
+    if not providers:
+        problems.append("ai-providers.json lists no providers")
+    ids = [provider.get("id") for provider in providers]
+    if len(set(ids)) != len(ids):
+        problems.append("ai-providers.json has a repeated provider id")
+    for provider in providers:
+        for field in ("id", "name", "disclosure_name", "role", "verified_in"):
+            if not provider.get(field):
+                problems.append(f"ai-providers.json: provider {provider.get('id')!r} has no {field}")
+        if not isinstance(provider.get("named_in_disclosure"), bool):
+            problems.append(f"ai-providers.json: provider {provider.get('id')!r} needs named_in_disclosure true or false")
+    verified = data.get("verified") or {}
+    if not (verified.get("commit") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(verified.get("date", "")))):
+        problems.append("ai-providers.json: verified needs the commit and the date (YYYY-MM-DD) it was checked against")
+    marker = " ".join(str(data.get("disclosure_marker", "")).split()).lower()
+    files = data.get("disclosure_files") or []
+    if not marker or not files:
+        problems.append("ai-providers.json needs disclosure_marker and disclosure_files")
+    named = [provider for provider in providers if provider.get("named_in_disclosure") is True]
+    if not named:
+        problems.append("ai-providers.json names no provider in the disclosure")
+    for name in files:
+        target = root / name
+        if not target.is_file():
+            problems.append(f"{name} must carry the AI-provider disclosure but does not exist")
+            continue
+        paragraphs = [" ".join(block.split()) for block in re.split(r"\n\s*\n", target.read_text(encoding="utf-8"))]
+        disclosures = [block for block in paragraphs if marker and marker in block.lower()]
+        if not disclosures:
+            problems.append(f"{name} has no AI-provider disclosure (a paragraph with {data.get('disclosure_marker')!r})")
+            continue
+        for provider in named:
+            if not any(provider["disclosure_name"] in block for block in disclosures):
+                problems.append(
+                    f"{name}: the AI-provider disclosure does not name {provider['name']}"
+                    f" ({provider['disclosure_name']!r}), which ai-providers.json marks named_in_disclosure"
+                )
+    return problems
+
+
 def main() -> None:
     codex = load("plugins/rulefoundry-extractions/.codex-plugin/plugin.json")
     codex_mcp = load("plugins/rulefoundry-extractions/.mcp.json")
@@ -280,6 +333,8 @@ def main() -> None:
             )
 
     check_identity()
+    for problem in check_disclosure():
+        FAILURES.append(problem)
 
     if FAILURES:
         for message in FAILURES:

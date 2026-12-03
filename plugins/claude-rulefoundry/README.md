@@ -6,6 +6,10 @@ consultant would: it asks the next useful question, pins down vague terms like "
 order", and follows the exceptions until the rules are clear. Every rule links to where it was
 said, and anything still unconfirmed stays an open question instead of a guess.
 
+Answers from RuleFoundry's tools are written by AI models that RuleFoundry, Inc. calls from its
+own servers, not by the assistant you're using: Google's Gemini writes the business rules and the
+Logic Twin's answers, and OpenAI's realtime model runs spoken interviews and transcribes them.
+
 This plugin brings RuleFoundry into Claude (chat, Cowork and Claude Code):
 
 - **Interview me.** Give a topic, such as how you approve refunds. RuleFoundry opens the
