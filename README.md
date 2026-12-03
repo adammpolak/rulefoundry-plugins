@@ -1,6 +1,8 @@
-![RuleFoundry: business logic for the agentic enterprise](assets/readme-banner.png)
+![RuleFoundry: Your AI Forward Deployed Engineer. Your tribal knowledge, hammered into business rules your coding agent reads.](assets/readme-banner.png)
 
 # RuleFoundry Plugins
+
+**Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.**
 
 Give Claude Code, Cursor, Codex, GitHub Copilot or ChatGPT the business rules
 your experts know, each linked to where it was said. RuleFoundry interviews the

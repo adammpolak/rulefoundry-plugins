@@ -5,15 +5,15 @@
     "email": "adam@rulefoundry.com"
   },
   "metadata": {
-    "description": "Extract business logic",
-    "version": "1.0.0",
+    "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
+    "version": "1.0.1",
     "pluginRoot": "plugins"
   },
   "plugins": [
     {
       "name": "cursor-rulefoundry",
       "source": "cursor-rulefoundry",
-      "description": "Extract business logic"
+      "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules."
     }
   ]
 }

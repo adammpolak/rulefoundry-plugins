@@ -13,14 +13,14 @@ MCP_URL = "https://app-api.rulefoundry.com/mcp/plugins"
 # 2026-11-18, when the Claude plugin moved on without the others). A release raises its pin here,
 # in the manifest and in its marketplace entry, in the same change.
 VERSIONS = {
-    "Codex": "1.0.0",
-    "Claude": "1.3.0",
-    "Copilot": "1.0.0",
+    "Codex": "1.0.1",
+    "Claude": "1.3.1",
+    "Copilot": "1.0.1",
     "expert-logic-to-code": "1.0.0",
-    "Cursor": "1.0.0",
+    "Cursor": "1.0.1",
 }
 # server.json follows the version published in the MCP Registry, which never goes back.
-REGISTRY_VERSION = "1.4.2"
+REGISTRY_VERSION = "1.4.3"
 # The Claude plugin starts an interview in one call (2026-11-29) and must not ask the model to
 # confirm first; the others still describe the confirmed create.
 ONE_STEP_START = {"claude-rulefoundry"}

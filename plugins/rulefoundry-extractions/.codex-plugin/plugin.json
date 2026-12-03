@@ -1,7 +1,7 @@
 {
   "name": "rulefoundry-extractions",
-  "version": "1.0.0",
-  "description": "Extract business logic",
+  "version": "1.0.1",
+  "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
   "author": {
     "name": "RuleFoundry, Inc.",
     "email": "adam@rulefoundry.com",
@@ -15,8 +15,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "RuleFoundry",
-    "shortDescription": "Extract business logic",
-    "longDescription": "Find permitted RuleFoundry Extractions, use finalized artifacts as cited source material, or—after confirming the exact topic, optional description, and participant—create a request for yourself or an external email. RuleFoundry sends the external notification automatically; Extraction sessions still happen in RuleFoundry.",
+    "shortDescription": "AI Forward Deployed Engineer",
+    "longDescription": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules. Find permitted RuleFoundry Extractions, use finalized artifacts as cited source material, or—after confirming the exact topic, optional description, and participant—create a request for yourself or an external email. RuleFoundry sends the external notification automatically; Extraction sessions still happen in RuleFoundry.",
     "developerName": "RuleFoundry, Inc.",
     "category": "Productivity",
     "capabilities": ["Read", "Write"],

@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.adammpolak/rulefoundry-extractions",
   "title": "RuleFoundry",
-  "description": "Interview the person who knows, or read a screen recording, and get business rules with sources.",
+  "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
   "websiteUrl": "https://rulefoundry.com",
   "icons": [
     {
@@ -18,7 +18,7 @@
     "source": "github",
     "subfolder": "plugins/copilot-rulefoundry"
   },
-  "version": "1.4.2",
+  "version": "1.4.3",
   "remotes": [
     {
       "type": "streamable-http",
