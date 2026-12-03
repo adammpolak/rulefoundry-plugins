@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Negative controls for the validator's AI-provider disclosure check (run in CI).
+"""Negative controls for the validator's AI-provider disclosure and skill checks (run in CI).
 
 Each fixture copies the real ai-providers.json and disclosure files into a temporary folder and
 breaks one thing; the check must report it. The real repository must pass.
@@ -14,7 +14,15 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_plugins import ROOT, check_disclosure  # noqa: E402
+from validate_plugins import (  # noqa: E402
+    ONE_STEP_PHRASE,
+    ONE_STEP_START,
+    ROOT,
+    TOOLS,
+    TWO_STEP_PHRASES,
+    check_disclosure,
+    check_skills,
+)
 
 
 class DisclosureCheck(unittest.TestCase):
@@ -74,6 +82,96 @@ class DisclosureCheck(unittest.TestCase):
             for name in self.data["disclosure_files"]:
                 self.assertNotIn(provider["disclosure_name"], (self.tmp / name).read_text(encoding="utf-8"))
         self.assertEqual(check_disclosure(self.tmp), [])
+
+
+class SkillCheck(unittest.TestCase):
+    """The one-step start and Copilot's allowlist: each broken copy must fail, the real tree pass."""
+
+    PACKAGES = sorted(ONE_STEP_START)
+
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        for package in self.PACKAGES:
+            self.copy(f"plugins/{package}/skills/use-rulefoundry-extractions/SKILL.md")
+        self.copy("plugins/copilot-rulefoundry/.mcp.json")
+
+    def copy(self, name: str) -> None:
+        (self.tmp / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / name, self.tmp / name)
+
+    def skill(self, package: str) -> Path:
+        return self.tmp / f"plugins/{package}/skills/use-rulefoundry-extractions/SKILL.md"
+
+    def append(self, package: str, text: str) -> None:
+        path = self.skill(package)
+        path.write_text(path.read_text(encoding="utf-8") + "\n" + text + "\n", encoding="utf-8")
+
+    def test_the_repository_passes(self) -> None:
+        self.assertEqual(check_skills(ROOT), [])
+        self.assertEqual(check_skills(self.tmp), [])
+
+    def test_every_two_step_phrase_fails_in_every_skill(self) -> None:
+        # The sentence these skills carried before 1.1.0, and each of the app's forbidden phrases.
+        sentences = [
+            "Immediately before the tool call, show and confirm the exact topic, optional description,"
+            " and participant.",
+            "Pass these values with `confirmCreateAndSend: true`.",
+            "Call `rulefoundry_prepare_extraction_request` first.",
+            "Creating takes two steps.",
+        ]
+        self.assertEqual(len(sentences), len(TWO_STEP_PHRASES))
+        for package in self.PACKAGES:
+            for sentence in sentences:
+                with self.subTest(package=package, sentence=sentence):
+                    self.setUp()
+                    self.append(package, sentence)
+                    problems = check_skills(self.tmp)
+                    self.assertTrue(any(package in p and "must not say" in p for p in problems), problems)
+
+    def test_a_skill_without_the_one_call_create_fails(self) -> None:
+        for package in self.PACKAGES:
+            with self.subTest(package=package):
+                self.setUp()
+                path = self.skill(package)
+                flat = " ".join(path.read_text(encoding="utf-8").split())
+                self.assertIn(ONE_STEP_PHRASE, flat)
+                path.write_text(flat.replace(ONE_STEP_PHRASE, "Creating it takes a call"), encoding="utf-8")
+                self.assertTrue(any(package in p and ONE_STEP_PHRASE in p for p in check_skills(self.tmp)))
+
+    def test_a_package_not_listed_fails(self) -> None:
+        name = "plugins/new-host-rulefoundry/skills/use-rulefoundry-extractions/SKILL.md"
+        (self.tmp / name).parent.mkdir(parents=True)
+        shutil.copy(self.skill("copilot-rulefoundry"), self.tmp / name)
+        self.assertTrue(any("new-host-rulefoundry" in p for p in check_skills(self.tmp)))
+
+    def test_a_missing_skill_fails(self) -> None:
+        self.skill("cursor-rulefoundry").unlink()
+        self.assertTrue(any("ONE_STEP_START" in p for p in check_skills(self.tmp)))
+
+    def allowlist(self, tools: list[str]) -> None:
+        path = self.tmp / "plugins/copilot-rulefoundry/.mcp.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["mcpServers"]["rulefoundry"]["tools"] = tools
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_copilot_cannot_lose_a_tool_its_skill_uses(self) -> None:
+        for tool in sorted(TOOLS):
+            with self.subTest(tool=tool):
+                self.setUp()
+                self.allowlist(sorted(TOOLS - {tool}))
+                problems = check_skills(self.tmp)
+                self.assertTrue(any("allowlist exactly" in p and tool in p for p in problems), problems)
+                self.assertTrue(any(f"names {tool}," in p for p in problems), problems)
+
+    def test_copilot_cannot_allow_a_tool_outside_the_public_set(self) -> None:
+        self.allowlist(sorted(TOOLS | {"rulefoundry_begin_extraction_session"}))
+        self.assertTrue(any("rulefoundry_begin_extraction_session" in p for p in check_skills(self.tmp)))
+
+    def test_a_new_tool_in_the_copilot_skill_needs_the_allowlist(self) -> None:
+        self.append("copilot-rulefoundry", "Call `rulefoundry_open_library` to show the library.")
+        problems = check_skills(self.tmp)
+        self.assertTrue(any("names rulefoundry_open_library" in p for p in problems), problems)
 
 
 if __name__ == "__main__":

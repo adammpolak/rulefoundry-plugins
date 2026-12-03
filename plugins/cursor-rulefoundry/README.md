@@ -11,13 +11,14 @@ still offers a separate `Submit for verification` action.
 
 It can find permitted workspaces and owned or assigned Extractions, return an
 in-app URL for unfinished work, read completed engine-produced artifacts, and
-create a new Extraction request after the user confirms the exact topic,
-description, and participant. The actual Extraction session stays in the
-RuleFoundry app.
+create a new Extraction request in one call when the user asks. Cursor's own
+approval of the tool call, when it asks for one, is the only confirmation. The
+actual Extraction session stays in the RuleFoundry app.
 
-It cannot begin, conduct, resume, complete, resend, modify, or delete an
-Extraction or artifact. RuleFoundry automatically sends the participant email
-when an external request is created; email is not a separate plugin action.
+It cannot begin, conduct, resume, complete or delete an Extraction or artifact, or change
+one, except to send a request whose invitation email did not arrive to another address the
+user gives, after they say yes. RuleFoundry automatically sends the
+participant email when an external request is created.
 
 ## Install
 
@@ -25,7 +26,7 @@ The easiest path is the public
 [RuleFoundry Cursor Directory listing](https://cursor.directory/plugins/rulefoundry).
 
 For a local source install, download and inspect the installer for your
-platform before running it. The scripts fetch the immutable `v1.0.0` package,
+platform before running it. The scripts fetch the immutable `cursor-rulefoundry-v1.1.0` package,
 copy it to Cursor's local-plugin directory, and retain any previous install as
 a timestamped backup.
 
