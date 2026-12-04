@@ -18,11 +18,13 @@ The bundled Streamable HTTP server is:
 
 The plugin can list permitted Extractions, return status and RuleFoundry app
 links, read finalized artifacts, and create one self or external-participant
-request after immediate confirmation. It cannot resend, begin, conduct, resume,
-complete, modify, or delete an Extraction or artifact. RuleFoundry sends an
-external participant notification automatically in that one create action, and
-request creation does not consume quota. Exact retries reuse an opaque
-idempotency key and cannot send a second email; app-equivalent input bounds and
+request in one call when the user asks. It cannot begin, conduct, resume, complete or delete an Extraction or artifact, or change
+one, except to send a request whose invitation email did not arrive to another address the
+user gives, after they say yes. RuleFoundry sends an external
+participant notification automatically in that one create action, and request
+creation does not consume quota. Repeating the same request (the same values
+within ten minutes, or the same optional idempotency key) returns the same
+request and cannot send a second email; app-equivalent input bounds and
 per-user/recipient throttles apply.
 
 ## Install and authenticate
@@ -69,7 +71,7 @@ fallback.
 - `Find completed Extractions about approval rules and show the available artifacts.`
 - `Use the completed artifact I select as context for this implementation plan and cite its URI.`
 - `Show the unfinished Extraction I select with its status and app link only. Do not continue it or use it as source truth.`
-- `Create an Extraction request for missing approval logic with me as the participant.` (must confirm exact values immediately before creation)
+- `Create an Extraction request for missing approval logic with me as the participant.` (creates it in one call; the host's own tool approval, if any, is the only confirmation)
 
 The only server tools bundled in `.mcp.json` are:
 
@@ -80,11 +82,20 @@ The only server tools bundled in `.mcp.json` are:
 - `rulefoundry_list_artifacts`
 - `rulefoundry_read_artifact`
 - `rulefoundry_create_extraction_request`
+- `rulefoundry_update_extraction_request_email`
+- `rulefoundry_ask_twin`
+- `rulefoundry_read_project_knowledge`
+
+`rulefoundry_update_extraction_request_email` sends a request whose invitation email did not
+arrive to an address the user gives, after they say yes. The last two are read-only Project
+tools that the server advertises only where Projects are enabled: one question to a Project's
+twin, answered from its knowledge base (`/kb`) with citations, and a direct read of that
+knowledge base (cited rules, conflicts and open questions).
 
 ## Distribution files
 
 - `plugin.json` is the Copilot plugin manifest.
-- `.mcp.json` pins the production plugin MCP resource and the seven allowed
+- `.mcp.json` pins the production plugin MCP resource and the ten allowed
   tools.
 - `skills/use-rulefoundry-extractions/SKILL.md` defines selection, citation, and
   unfinished-session guardrails.

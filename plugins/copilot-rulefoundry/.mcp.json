@@ -10,7 +10,10 @@
         "rulefoundry_search_extractions",
         "rulefoundry_list_artifacts",
         "rulefoundry_read_artifact",
-        "rulefoundry_create_extraction_request"
+        "rulefoundry_create_extraction_request",
+        "rulefoundry_update_extraction_request_email",
+        "rulefoundry_ask_twin",
+        "rulefoundry_read_project_knowledge"
       ],
       "timeout": 75000
     }

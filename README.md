@@ -9,7 +9,7 @@ your experts know, each linked to where it was said. RuleFoundry interviews the
 person who knows a process, by voice or text, or reads a narrated screen
 recording, and writes the rules in plain language with open questions kept
 apart. These plugins let your assistant search and read those finished rules,
-or send someone an interview request after you confirm it.
+or start an interview request in one step when you ask.
 
 Answers from RuleFoundry's tools are written by AI models that RuleFoundry, Inc. calls from its
 own servers, not by the assistant you're using: Google's Gemini writes the business rules and the
@@ -25,17 +25,19 @@ OAuth-protected Streamable HTTP MCP resource:
 
 `https://app-api.rulefoundry.com/mcp/plugins`
 
-The server exposes six bounded read tools and one confirmed request-creation
-tool. A plugin can find workspaces and owned or assigned Extractions, return an
+A plugin can find workspaces and owned or assigned Extractions, return an
 in-app URL for an unfinished Extraction, read completed engine-produced
-artifacts, or create a new Extraction request after the user confirms the exact
-topic, description, and participant. The actual Extraction session always takes
-place in RuleFoundry.
+artifacts, and create a new Extraction request in one call when the user asks;
+the assistant's own approval of the tool call, when it asks for one, is the only
+confirmation. Where Projects are enabled, it can also read a Project's knowledge
+base and ask its twin one question, with citations. The Extraction itself always
+runs in RuleFoundry: in the app, or in RuleFoundry's interview view in Claude
+(see the [Claude plugin](plugins/claude-rulefoundry/README.md)).
 
-Plugins cannot begin, conduct, resume, complete, resend, modify, or delete an
-Extraction or artifact. External participant email is sent automatically by
-RuleFoundry as part of the single confirmed create action; it is not a separate
-plugin capability.
+Plugins cannot conduct, complete or delete an Extraction or artifact. External
+participant email is sent automatically by RuleFoundry as part of the single
+create action; if it did not arrive, a plugin can send the request to another
+address the user gives, after they say yes.
 
 > **Marketplace status:** RuleFoundry 1.0.0 is published and
 > [publicly installable in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6a5cc3a722c08191a8d64f1ef30047d5).

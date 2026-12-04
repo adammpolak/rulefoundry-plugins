@@ -13,18 +13,33 @@ MCP_URL = "https://app-api.rulefoundry.com/mcp/plugins"
 # 2026-11-18, when the Claude plugin moved on without the others). A release raises its pin here,
 # in the manifest and in its marketplace entry, in the same change.
 VERSIONS = {
-    "Codex": "1.0.1",
+    "Codex": "1.1.0",
     "Claude": "1.3.1",
-    "Copilot": "1.0.1",
+    "Copilot": "1.1.0",
     "expert-logic-to-code": "1.0.0",
-    "Cursor": "1.0.1",
+    "Cursor": "1.1.0",
 }
 # server.json follows the version published in the MCP Registry, which never goes back.
 REGISTRY_VERSION = "1.4.3"
-# The Claude plugin starts an interview in one call (2026-11-29) and must not ask the model to
-# confirm first; the others still describe the confirmed create.
-ONE_STEP_START = {"claude-rulefoundry"}
-CONFIRMED_CREATE = {"rulefoundry-extractions", "copilot-rulefoundry", "cursor-rulefoundry"}
+# Every package starts an interview in one call: the user's request is the go-ahead, and the
+# host's own approval of the tool call is the only confirmation (Claude since 2026-11-29, the
+# others since 1.1.0). A skill that asks the model to confirm first is the two-step start.
+ONE_STEP_START = {
+    "claude-rulefoundry",
+    "rulefoundry-extractions",
+    "copilot-rulefoundry",
+    "cursor-rulefoundry",
+}
+# Phrases of the two-step start. The first three are the app's own list; the last is how these
+# packages asked for it before 1.1.0.
+TWO_STEP_PHRASES = (
+    "rulefoundry_prepare_extraction_request",
+    "confirmCreateAndSend",
+    "Creating takes two steps",
+    "show and confirm",
+)
+ONE_STEP_PHRASE = "One call creates it"
+SKILL_PHRASES = ("idempotencyKey", "does not consume quota", "appUrl", "completed")
 LICENSE = "Apache-2.0"
 # The only author, owner, developer and copyright holder these packages may name.
 HOLDER = "RuleFoundry, Inc."
@@ -33,6 +48,7 @@ COPYRIGHT = re.compile(
     r"Copyright\s+(?:\(c\)\s*|©\s*)?\d{4}(?:\s*[-–,]\s*\d{4})*\s+(?P<holder>.*)",
     re.IGNORECASE,
 )
+# The tools Copilot may call: Copilot runs only the tools its .mcp.json lists.
 TOOLS = {
     "rulefoundry_list_workspaces",
     "rulefoundry_list_extractions",
@@ -41,7 +57,14 @@ TOOLS = {
     "rulefoundry_list_artifacts",
     "rulefoundry_read_artifact",
     "rulefoundry_create_extraction_request",
+    "rulefoundry_update_extraction_request_email",
+    "rulefoundry_ask_twin",
+    "rulefoundry_read_project_knowledge",
 }
+# Tools the Copilot skill names only to say they are not for it: a recording is attached in
+# ChatGPT, and anywhere else it is uploaded in the RuleFoundry app.
+NAMED_NOT_CALLED = {"rulefoundry_extract_from_recording", "rulefoundry_get_recording_extraction"}
+TOOL_NAME = re.compile(r"\brulefoundry_[a-z_]+\b")
 
 
 def load(path: str) -> dict:
@@ -191,6 +214,49 @@ def check_disclosure(root: Path = ROOT) -> list[str]:
     return problems
 
 
+def check_skills(root: Path = ROOT) -> list[str]:
+    """Problems with the use-rulefoundry-extractions skills and Copilot's allowlist (empty when none)."""
+    problems: list[str] = []
+    skills = sorted(root.glob("plugins/*/skills/use-rulefoundry-extractions/SKILL.md"))
+    packages = {skill.relative_to(root).parts[1] for skill in skills}
+    if packages != ONE_STEP_START:
+        problems.append(
+            f"use-rulefoundry-extractions skills found in {sorted(packages)}, expected"
+            f" {sorted(ONE_STEP_START)}; a new package starts in one step and is listed in ONE_STEP_START"
+        )
+    for skill in skills:
+        name = skill.relative_to(root)
+        text = skill.read_text(encoding="utf-8")
+        flat = " ".join(text.split()).lower()
+        for phrase in SKILL_PHRASES:
+            if phrase.lower() not in flat:
+                problems.append(f"{name} is missing {phrase}")
+        for phrase in TWO_STEP_PHRASES:
+            if phrase.lower() in flat:
+                problems.append(f"{name} starts in one step and must not say {phrase!r}")
+        if ONE_STEP_PHRASE.lower() not in flat:
+            problems.append(f"{name} must say {ONE_STEP_PHRASE!r}")
+
+    copilot_mcp = root / "plugins/copilot-rulefoundry/.mcp.json"
+    copilot_skill = root / "plugins/copilot-rulefoundry/skills/use-rulefoundry-extractions/SKILL.md"
+    if not (copilot_mcp.is_file() and copilot_skill.is_file()):
+        problems.append("the Copilot package needs .mcp.json and its use-rulefoundry-extractions skill")
+        return problems
+    allowed = set(json.loads(copilot_mcp.read_text(encoding="utf-8"))["mcpServers"]["rulefoundry"].get("tools") or [])
+    if allowed != TOOLS:
+        problems.append(
+            f"Copilot must allowlist exactly the {len(TOOLS)} public tools;"
+            f" missing {sorted(TOOLS - allowed)}, extra {sorted(allowed - TOOLS)}"
+        )
+    named = set(TOOL_NAME.findall(copilot_skill.read_text(encoding="utf-8")))
+    for tool in sorted(named - allowed - NAMED_NOT_CALLED):
+        problems.append(
+            f"the Copilot skill names {tool}, which its .mcp.json does not allow: allow it, or list it"
+            " in NAMED_NOT_CALLED if the skill only says it is not for Copilot"
+        )
+    return problems
+
+
 def main() -> None:
     codex = load("plugins/rulefoundry-extractions/.codex-plugin/plugin.json")
     codex_mcp = load("plugins/rulefoundry-extractions/.mcp.json")
@@ -243,10 +309,6 @@ def main() -> None:
         require(server["url"] == MCP_URL, "all plugins must use the restricted public MCP resource")
 
     require(
-        set(copilot_mcp["mcpServers"]["rulefoundry"]["tools"]) == TOOLS,
-        "Copilot must allowlist exactly the seven public tools",
-    )
-    require(
         community["name"] == "expert-logic-to-code",
         "community Copilot plugin name is incorrect",
     )
@@ -294,26 +356,7 @@ def main() -> None:
     require(claude_marketplace["name"] == "rulefoundry", "Claude marketplace name is incorrect")
     require(cursor_marketplace["name"] == "rulefoundry", "Cursor marketplace name is incorrect")
 
-    skills = sorted(ROOT.glob("plugins/*/skills/use-rulefoundry-extractions/SKILL.md"))
-    packages = {skill.relative_to(ROOT).parts[1] for skill in skills}
-    require(
-        packages == ONE_STEP_START | CONFIRMED_CREATE,
-        f"use-rulefoundry-extractions skills found in {sorted(packages)}; each must be listed as"
-        " one-step or confirmed",
-    )
-    for skill in skills:
-        text = skill.read_text(encoding="utf-8")
-        package = skill.relative_to(ROOT).parts[1]
-        phrases = ["idempotencyKey", "does not consume quota", "appUrl", "completed"]
-        if package in CONFIRMED_CREATE:
-            phrases.append("confirmCreateAndSend: true")
-        for phrase in phrases:
-            require(phrase.lower() in text.lower(), f"{skill.relative_to(ROOT)} is missing {phrase}")
-        if package in ONE_STEP_START:
-            require(
-                "confirmcreateandsend" not in text.lower(),
-                f"{skill.relative_to(ROOT)} starts in one step and must not mention confirmCreateAndSend",
-            )
+    FAILURES.extend(check_skills())
 
     for path in ROOT.rglob("*"):
         if not path.is_file() or ".git" in path.parts:

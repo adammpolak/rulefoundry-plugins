@@ -1,6 +1,6 @@
 {
   "name": "rulefoundry-extractions",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
   "author": {
     "name": "RuleFoundry, Inc.",
@@ -16,7 +16,7 @@
   "interface": {
     "displayName": "RuleFoundry",
     "shortDescription": "AI Forward Deployed Engineer",
-    "longDescription": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules. Find permitted RuleFoundry Extractions, use finalized artifacts as cited source material, or—after confirming the exact topic, optional description, and participant—create a request for yourself or an external email. RuleFoundry sends the external notification automatically; Extraction sessions still happen in RuleFoundry.",
+    "longDescription": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules. Find permitted RuleFoundry Extractions, use finalized artifacts as cited source material, or create a request for yourself or an external email in one call when you ask. RuleFoundry sends the external notification automatically; Extraction sessions still happen in RuleFoundry.",
     "developerName": "RuleFoundry, Inc.",
     "category": "Productivity",
     "capabilities": ["Read", "Write"],
