@@ -1,0 +1,56 @@
+name: Tag plugin releases
+
+# Each package installs from an immutable tag (<package>-v<version>): the Cursor installers and the
+# Codex `--ref` point at them. When a version lands on main, tag it here, so a release never ships
+# with install links pointing at a tag nobody created. Existing tags are never moved.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-releases
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Validate before tagging
+        run: python3 scripts/validate_plugins.py
+      - name: Create missing package tags
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --tags --force origin
+          created=()
+          for entry in \
+            "rulefoundry-extractions:plugins/rulefoundry-extractions/.codex-plugin/plugin.json" \
+            "copilot-rulefoundry:plugins/copilot-rulefoundry/plugin.json" \
+            "cursor-rulefoundry:plugins/cursor-rulefoundry/.cursor-plugin/plugin.json" \
+            "expert-logic-to-code:plugins/expert-logic-to-code/plugin.json"; do
+            package="${entry%%:*}"
+            manifest="${entry#*:}"
+            version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$manifest")"
+            tag="${package}-v${version}"
+            if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+              echo "${tag} exists; left as it is"
+              continue
+            fi
+            git tag -a "${tag}" -m "${package} ${version}" "${GITHUB_SHA}"
+            created+=("${tag}")
+          done
+          if [ "${#created[@]}" -gt 0 ]; then
+            git push origin "${created[@]}"
+            printf 'Created %s\n' "${created[@]}"
+          else
+            echo "No new versions to tag"
+          fi
