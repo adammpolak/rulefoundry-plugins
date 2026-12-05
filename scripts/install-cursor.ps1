@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 $pluginName = "cursor-rulefoundry"
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
-    $Version = "cursor-rulefoundry-v1.1.0"
+    $Version = "cursor-rulefoundry-v1.2.0"
 }
 if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
     $InstallRoot = Join-Path $HOME ".cursor\plugins\local"

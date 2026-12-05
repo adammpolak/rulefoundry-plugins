@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "pluginRoot": "plugins"
   },
   "plugins": [

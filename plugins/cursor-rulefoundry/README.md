@@ -26,7 +26,7 @@ The easiest path is the public
 [RuleFoundry Cursor Directory listing](https://cursor.directory/plugins/rulefoundry).
 
 For a local source install, download and inspect the installer for your
-platform before running it. The scripts fetch the immutable `cursor-rulefoundry-v1.1.0` package,
+platform before running it. The scripts fetch the immutable `cursor-rulefoundry-v1.2.0` package,
 copy it to Cursor's local-plugin directory, and retain any previous install as
 a timestamped backup.
 

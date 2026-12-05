@@ -3,7 +3,7 @@
 set -euo pipefail
 
 plugin_name="cursor-rulefoundry"
-version="${RULEFOUNDRY_PLUGIN_VERSION:-cursor-rulefoundry-v1.1.0}"
+version="${RULEFOUNDRY_PLUGIN_VERSION:-cursor-rulefoundry-v1.2.0}"
 install_root="${CURSOR_PLUGIN_HOME:-${HOME}/.cursor/plugins/local}"
 archive_url="${RULEFOUNDRY_PLUGIN_ARCHIVE_URL:-https://github.com/adammpolak/rulefoundry-plugins/archive/refs/tags/${version}.tar.gz}"
 target="${install_root}/${plugin_name}"
