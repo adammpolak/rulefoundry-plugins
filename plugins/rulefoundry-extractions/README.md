@@ -19,7 +19,7 @@ OAuth is bound to this exact resource, requires it explicitly during authorizati
 Add the RuleFoundry marketplace and install the plugin:
 
 ```bash
-codex plugin marketplace add adammpolak/rulefoundry-plugins --ref rulefoundry-extractions-v1.1.0
+codex plugin marketplace add adammpolak/rulefoundry-plugins --ref rulefoundry-extractions-v1.2.0
 codex plugin add rulefoundry-extractions@rulefoundry
 ```
 

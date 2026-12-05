@@ -72,19 +72,30 @@ questions answered, any conflicts and the sources. `rules` holds the same rules 
 - Use `rulefoundry_create_extraction_request` whenever the user wants their own or
   a colleague's know-how captured.
 - The user's request is the go-ahead. Call `rulefoundry_create_extraction_request` at once, in the
-  same turn, with `topic` in their words (and `description` when they said more), `participantMode`
-  and, for someone else, `participantEmail`. One call creates it. Ask nothing first: no
-  confirmation, no Project, no workspace and no call length, and never ask your own confirmation
-  before or after it. Your host's own approval of the tool call, when it asks for one, is the only
-  confirmation.
+  same turn, with `topic`, `description` and `language` as below, `participantMode` and, for someone
+  else, `participantEmail`. One call creates it. Ask nothing first: no confirmation, no Project, no
+  workspace and no call length, and never ask your own confirmation before or after it. Your host's
+  own approval of the tool call, when it asks for one, is the only confirmation.
+- `topic` is a short name for the process, in the user's language ("Vendor purchase approvals").
+- `description` is what the user already said in this conversation about that process, as a short
+  factual summary: its rules, thresholds, exceptions, systems, the people involved and open
+  questions. The interviewer starts from it and confirms it instead of asking the user to repeat it.
+  Keep it to this topic: never the conversation itself, and nothing unrelated. Omit it when they
+  said nothing beyond the topic.
+- `language` is the BCP 47 tag of the language the user writes in (`en`, `es`, `ar`).
+- When the user has described how they do something and only asks whether RuleFoundry can help,
+  say in one sentence that RuleFoundry can interview them about it and write up the rules, and
+  create the request when they say yes. Offer it once.
 - For someone else, use only an email address the user gave. If they gave none, ask for it (the only
   question that may come first), and never guess or complete an address.
 - Omit `workspaceId` (the user's own workspace) and `projectId`: where Projects are on, the
   Extraction joins the user's Project named like the topic, or else a new Project named after the
-  topic, and can be moved later. Pass `projectId` only when the user asked for a Project whose id
-  you know. Pass `expectedMinutes` (10, 20, 30, 45 or 60) only when the user asks for a specific
-  length; otherwise omit it. The interviewer paces itself and ends when the participant has nothing
-  left to add. Never mention or ask about call length or a time limit unless the user raised it.
+  topic, and can be moved later. When the user named a Project for it, pass that name as
+  `projectName`: it joins their Project of that name, or else a new Project with that name. Pass
+  `projectId` only when the user asked for a Project whose id you know. Pass `expectedMinutes` (10,
+  20, 30, 45 or 60) only when the user asks for a specific length; otherwise omit it. The
+  interviewer paces itself and ends when the participant has nothing left to add. Never mention or
+  ask about call length or a time limit unless the user raised it.
 - Repeating the same request returns the same Extraction and never emails twice: the same values
   within ten minutes, or the same optional `idempotencyKey` (a key that created a request is bound
   to its values). External email notification is part of creation. Creating and replay require
@@ -109,8 +120,9 @@ questions answered, any conflicts and the sources. `rules` holds the same rules 
   external-request cooldown or hourly limit; never evade it with altered keys.
 - Creating the request does not consume quota. Return `appUrl`; the
   actual Extraction must begin and happen in RuleFoundry.
-- This public plugin creates RuleFoundry-led requests only. It cannot select
-  Silent Partner, attest capture consent, choose media sources, or begin capture.
+- This public plugin creates RuleFoundry-led requests only. It cannot select "Assist a live
+  conversation" (`silent_partner`), attest capture consent, choose media sources, or begin
+  capture.
 - Never expose an invite token or request URL, and never use broader lifecycle tools.
 
 ## Unfinished Extractions
