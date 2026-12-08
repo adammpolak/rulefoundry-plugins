@@ -4,7 +4,7 @@
 
 **Your AI Forward Deployed Engineer: your tribal knowledge, hammered into business rules.**
 
-Give Claude Code, Cursor, Codex, GitHub Copilot or ChatGPT the business rules
+Give Claude Code, Cursor, Codex, GitHub Copilot, Antigravity or ChatGPT the business rules
 your experts know, each linked to where it was said. RuleFoundry interviews the
 person who knows a process, by voice or text, or reads a narrated screen
 recording, and writes the rules in plain language with open questions kept
@@ -62,6 +62,7 @@ address the user gives, after they say yes.
 | Claude (chat, Cowork and Claude Code) | [`rulefoundry`](plugins/claude-rulefoundry) | `/plugin marketplace add adammpolak/rulefoundry-plugins`, then `/plugin install rulefoundry@rulefoundry` | Being resubmitted through Anthropic's developer portal (claude.ai/directory/manage); no public install link yet |
 | GitHub Copilot CLI and IDE | [`copilot-rulefoundry`](plugins/copilot-rulefoundry) | `copilot plugin install adammpolak/rulefoundry-plugins:plugins/copilot-rulefoundry` | Separate offline community plugin [submission closed without approval](https://github.com/github/awesome-copilot/issues/2353); no public marketplace install link |
 | Cursor | [`cursor-rulefoundry`](plugins/cursor-rulefoundry) | Use the Bash or PowerShell installer below for a local source install | [Published and available from Cursor Directory](https://cursor.directory/plugins/rulefoundry); directory verification is not yet claimed |
+| Antigravity (Google) | [`rulefoundry`](plugins/antigravity-rulefoundry) | Clone this repository, then `agy plugin install ./rulefoundry-plugins/plugins/antigravity-rulefoundry` | Submitted to the Antigravity partner marketplace; no public install link yet |
 
 ## Quick install for Cursor, Claude, and GitHub Copilot
 

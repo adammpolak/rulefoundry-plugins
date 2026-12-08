@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "rulefoundry": {
+      "url": "https://app-api.rulefoundry.com/mcp/plugins"
+    }
+  }
+}
