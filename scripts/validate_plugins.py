@@ -18,6 +18,7 @@ VERSIONS = {
     "Copilot": "1.2.0",
     "expert-logic-to-code": "1.0.0",
     "Cursor": "1.2.0",
+    "Antigravity": "1.0.0",
 }
 # server.json follows the version published in the MCP Registry, which never goes back.
 REGISTRY_VERSION = "1.4.3"
@@ -29,6 +30,7 @@ ONE_STEP_START = {
     "rulefoundry-extractions",
     "copilot-rulefoundry",
     "cursor-rulefoundry",
+    "antigravity-rulefoundry",
 }
 # Phrases of the two-step start. The first three are the app's own list; the last is how these
 # packages asked for it before 1.1.0.
@@ -268,6 +270,8 @@ def main() -> None:
     community = load("plugins/expert-logic-to-code/plugin.json")
     cursor = load("plugins/cursor-rulefoundry/.cursor-plugin/plugin.json")
     cursor_mcp = load("plugins/cursor-rulefoundry/mcp.json")
+    antigravity = load("plugins/antigravity-rulefoundry/.antigravity-plugin/plugin.json")
+    antigravity_mcp = load("plugins/antigravity-rulefoundry/mcp_config.json")
     codex_marketplace = load(".agents/plugins/marketplace.json")
     claude_marketplace = load(".claude-plugin/marketplace.json")
     cursor_marketplace = load(".cursor-plugin/marketplace.json")
@@ -278,6 +282,7 @@ def main() -> None:
         "Copilot": copilot,
         "expert-logic-to-code": community,
         "Cursor": cursor,
+        "Antigravity": antigravity,
     }
     for label, manifest in manifests.items():
         require(
@@ -304,7 +309,7 @@ def main() -> None:
             "all plugins must identify the public source repository",
         )
 
-    for mcp in (codex_mcp, claude_mcp, copilot_mcp, cursor_mcp):
+    for mcp in (codex_mcp, claude_mcp, copilot_mcp, cursor_mcp, antigravity_mcp):
         server = mcp["mcpServers"]["rulefoundry"]
         require(server["url"] == MCP_URL, "all plugins must use the restricted public MCP resource")
 

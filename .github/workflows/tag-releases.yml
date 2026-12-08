@@ -36,7 +36,8 @@ jobs:
             "rulefoundry-extractions:plugins/rulefoundry-extractions/.codex-plugin/plugin.json" \
             "copilot-rulefoundry:plugins/copilot-rulefoundry/plugin.json" \
             "cursor-rulefoundry:plugins/cursor-rulefoundry/.cursor-plugin/plugin.json" \
-            "expert-logic-to-code:plugins/expert-logic-to-code/plugin.json"; do
+            "expert-logic-to-code:plugins/expert-logic-to-code/plugin.json" \
+            "antigravity-rulefoundry:plugins/antigravity-rulefoundry/.antigravity-plugin/plugin.json"; do
             package="${entry%%:*}"
             manifest="${entry#*:}"
             version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$manifest")"

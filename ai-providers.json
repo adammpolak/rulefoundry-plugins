@@ -9,7 +9,8 @@
   "disclosure_marker": "written by AI models",
   "disclosure_files": [
     "README.md",
-    "plugins/claude-rulefoundry/README.md"
+    "plugins/claude-rulefoundry/README.md",
+    "plugins/antigravity-rulefoundry/README.md"
   ],
   "providers": [
     {
