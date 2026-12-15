@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.6/schema.json",
+  "version": "v1.6",
+  "name": "RuleFoundry",
+  "description": "Interview the expert who knows a process and get cited business rules: steps, rules and exceptions, each linked to where it was said.",
+  "instructions": "$[file('instructions.txt')]",
+  "conversation_starters": [
+    {
+      "title": "Capture my process",
+      "text": "Interview me about how we approve vendor refunds."
+    },
+    {
+      "title": "Interview a colleague",
+      "text": "Interview my colleague about how we close the books each month."
+    },
+    {
+      "title": "Find captured rules",
+      "text": "What business rules have we captured about expense approvals?"
+    },
+    {
+      "title": "Requirements for my project",
+      "text": "Extract the requirements for the project I am working on."
+    }
+  ],
+  "actions": [
+    {
+      "id": "rulefoundryMcp",
+      "file": "ai-plugin.json"
+    }
+  ]
+}

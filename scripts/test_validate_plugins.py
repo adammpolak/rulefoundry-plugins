@@ -21,6 +21,7 @@ from validate_plugins import (  # noqa: E402
     TOOLS,
     TWO_STEP_PHRASES,
     check_disclosure,
+    check_m365,
     check_skills,
 )
 
@@ -172,6 +173,52 @@ class SkillCheck(unittest.TestCase):
         self.append("copilot-rulefoundry", "Call `rulefoundry_open_library` to show the library.")
         problems = check_skills(self.tmp)
         self.assertTrue(any("names rulefoundry_open_library" in p for p in problems), problems)
+
+
+class M365Check(unittest.TestCase):
+    PACKAGE = "plugins/microsoft365-rulefoundry/appPackage"
+
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        shutil.copytree(ROOT / self.PACKAGE, self.tmp / self.PACKAGE)
+
+    def rewrite(self, name: str, change) -> None:
+        path = self.tmp / self.PACKAGE / name
+        data = json.loads(path.read_text(encoding="utf-8"))
+        change(data)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_the_repository_passes(self) -> None:
+        self.assertEqual(check_m365(ROOT), [])
+        self.assertEqual(check_m365(self.tmp), [])
+
+    def test_mismatched_names_fail(self) -> None:
+        self.rewrite("declarativeAgent.json", lambda d: d.update(name="RuleFoundry Agent"))
+        self.assertTrue(any("names must match" in p for p in check_m365(self.tmp)))
+
+    def test_a_missing_tool_fails(self) -> None:
+        self.rewrite("mcp-tools.json", lambda d: d["tools"].pop())
+        self.assertTrue(any("mcp-tools.json" in p for p in check_m365(self.tmp)))
+
+    def test_a_create_tool_marked_read_only_fails(self) -> None:
+        def mark(data):
+            for tool in data["tools"]:
+                if tool["name"] == "rulefoundry_create_extraction_request":
+                    tool["annotations"]["readOnlyHint"] = True
+        self.rewrite("mcp-tools.json", mark)
+        self.assertTrue(any("readOnlyHint" in p for p in check_m365(self.tmp)))
+
+    def test_a_url_in_a_starter_fails(self) -> None:
+        self.rewrite(
+            "declarativeAgent.json",
+            lambda d: d["conversation_starters"][0].update(text="See https://rulefoundry.com"),
+        )
+        self.assertTrue(any("https://" in p for p in check_m365(self.tmp)))
+
+    def test_too_few_starters_fail(self) -> None:
+        self.rewrite("declarativeAgent.json", lambda d: d.update(conversation_starters=d["conversation_starters"][:2]))
+        self.assertTrue(any("conversation starters" in p for p in check_m365(self.tmp)))
 
 
 if __name__ == "__main__":

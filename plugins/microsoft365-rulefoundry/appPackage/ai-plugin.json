@@ -1,0 +1,29 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "RuleFoundry",
+  "namespace": "rulefoundry",
+  "description_for_human": "Request expert interviews and read the cited business rules they produce.",
+  "description_for_model": "Creates RuleFoundry interview requests, lists and searches Extractions, and reads completed business rules with citations.",
+  "logo_url": "https://rulefoundry.com/icon.png",
+  "contact_email": "adam@rulefoundry.com",
+  "legal_info_url": "https://rulefoundry.com/terms",
+  "privacy_policy_url": "https://rulefoundry.com/privacy",
+  "functions": [],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "${{RULEFOUNDRY_OAUTH_REFERENCE_ID}}"
+      },
+      "spec": {
+        "url": "https://app-api.rulefoundry.com/mcp/plugins",
+        "mcp_tool_description": {
+          "file": "mcp-tools.json"
+        }
+      },
+      "run_for_functions": ["*"]
+    }
+  ]
+}
