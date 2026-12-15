@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.25",
+  "version": "1.0.0",
+  "id": "40b5e4f5-d3a6-4755-ac0b-7613b6243f3f",
+  "developer": {
+    "name": "RuleFoundry, Inc.",
+    "websiteUrl": "https://rulefoundry.com/integrations",
+    "privacyUrl": "https://rulefoundry.com/privacy",
+    "termsOfUseUrl": "https://rulefoundry.com/terms"
+  },
+  "name": {
+    "short": "RuleFoundry",
+    "full": "RuleFoundry"
+  },
+  "description": {
+    "short": "Turn what your experts know into cited business rules.",
+    "full": "RuleFoundry interviews the person who knows how a process or decision works and writes it up as clear steps, rules and exceptions, each linked to where it was said. In Microsoft 365 Copilot and Teams, ask RuleFoundry to interview you or a colleague about a process, find past interviews, and read the finished business rules with their citations. The interview itself runs by voice on the RuleFoundry page that the agent links to. A RuleFoundry account is required; the agent asks you to sign in the first time."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#E38B3C",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "rulefoundryAgent",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "validDomains": [
+    "app.rulefoundry.com",
+    "app-api.rulefoundry.com"
+  ]
+}

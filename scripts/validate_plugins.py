@@ -216,6 +216,61 @@ def check_disclosure(root: Path = ROOT) -> list[str]:
     return problems
 
 
+M365_VERSION = "1.0.0"
+# Words Microsoft's agent validation rejects in instructions and descriptions (must-fix guidelines).
+M365_BANNED = ("ignore", "delete", "reset", "new instructions", "http://", "https://")
+
+
+def check_m365(root: Path = ROOT) -> list[str]:
+    """Problems with the Microsoft 365 Copilot / Teams agent package (empty when none)."""
+    problems: list[str] = []
+    package = root / "plugins/microsoft365-rulefoundry/appPackage"
+    try:
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        agent = json.loads((package / "declarativeAgent.json").read_text(encoding="utf-8"))
+        plugin = json.loads((package / "ai-plugin.json").read_text(encoding="utf-8"))
+        tools = json.loads((package / "mcp-tools.json").read_text(encoding="utf-8"))["tools"]
+        instructions = (package / "instructions.txt").read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError) as error:
+        return [f"Microsoft 365 package is incomplete: {error}"]
+    if manifest.get("version") != M365_VERSION:
+        problems.append(f"Microsoft 365 manifest version is {manifest.get('version')!r}, expected {M365_VERSION!r}")
+    if manifest.get("developer", {}).get("name") != HOLDER:
+        problems.append(f"Microsoft 365 developer.name must be {HOLDER!r}")
+    names = {manifest.get("name", {}).get("short"), agent.get("name"), plugin.get("name_for_human")}
+    if len(names) != 1:
+        problems.append(f"Microsoft 365 names must match exactly across manifest, agent and plugin: {sorted(map(str, names))}")
+    runtimes = plugin.get("runtimes") or []
+    if [runtime.get("spec", {}).get("url") for runtime in runtimes] != [MCP_URL]:
+        problems.append("the Microsoft 365 plugin must have one runtime, on the public MCP resource")
+    listed = {tool.get("name") for tool in tools}
+    if listed != TOOLS:
+        problems.append(
+            f"Microsoft 365 mcp-tools.json must hold exactly the {len(TOOLS)} public tools;"
+            f" missing {sorted(TOOLS - listed)}, extra {sorted(listed - TOOLS)} (run scripts/m365_package.py sync)"
+        )
+    for tool in tools:
+        hints = tool.get("annotations") or {}
+        if tool.get("name") in {"rulefoundry_create_extraction_request", "rulefoundry_update_extraction_request_email"}:
+            if hints.get("readOnlyHint") is not False:
+                problems.append(f"{tool.get('name')} changes data and must carry readOnlyHint false")
+    if len(instructions) > 8000:
+        problems.append(f"Microsoft 365 instructions are {len(instructions)} characters; the limit is 8000")
+    starters = agent.get("conversation_starters") or []
+    if len(starters) < 3:
+        problems.append("the Microsoft 365 agent needs at least 3 conversation starters")
+    texts = [instructions, agent.get("description", ""), plugin.get("description_for_human", ""),
+             plugin.get("description_for_model", ""), manifest.get("description", {}).get("short", "")]
+    texts += [starter.get("title", "") + " " + starter.get("text", "") for starter in starters]
+    for text in texts:
+        for word in M365_BANNED:
+            if word in text.lower():
+                problems.append(f"Microsoft 365 text contains {word!r}, which agent validation rejects: {text[:60]!r}")
+    for tool in sorted(set(TOOL_NAME.findall(instructions)) - TOOLS):
+        problems.append(f"Microsoft 365 instructions name {tool}, which the package does not list")
+    return problems
+
+
 def check_skills(root: Path = ROOT) -> list[str]:
     """Problems with the use-rulefoundry-extractions skills and Copilot's allowlist (empty when none)."""
     problems: list[str] = []
@@ -362,6 +417,7 @@ def main() -> None:
     require(cursor_marketplace["name"] == "rulefoundry", "Cursor marketplace name is incorrect")
 
     FAILURES.extend(check_skills())
+    FAILURES.extend(check_m365())
 
     for path in ROOT.rglob("*"):
         if not path.is_file() or ".git" in path.parts:
