@@ -197,6 +197,10 @@ class M365Check(unittest.TestCase):
         self.rewrite("declarativeAgent.json", lambda d: d.update(name="RuleFoundry Agent"))
         self.assertTrue(any("names must match" in p for p in check_m365(self.tmp)))
 
+    def test_a_developer_name_that_is_not_the_publisher_name_fails(self) -> None:
+        self.rewrite("manifest.json", lambda d: d["developer"].update(name="RuleFoundry, Inc."))
+        self.assertTrue(any("developer.name" in p for p in check_m365(self.tmp)))
+
     def test_a_missing_tool_fails(self) -> None:
         self.rewrite("mcp-tools.json", lambda d: d["tools"].pop())
         self.assertTrue(any("mcp-tools.json" in p for p in check_m365(self.tmp)))
