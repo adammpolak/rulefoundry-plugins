@@ -45,6 +45,9 @@ SKILL_PHRASES = ("idempotencyKey", "does not consume quota", "appUrl", "complete
 LICENSE = "Apache-2.0"
 # The only author, owner, developer and copyright holder these packages may name.
 HOLDER = "RuleFoundry, Inc."
+# The exception: Microsoft fails a manifest whose developer name differs from the store listing, so
+# the Microsoft 365 package carries the Partner Center publisher name (Seller ID 98089870).
+M365_PUBLISHER = "RuleFoundry"
 # "Copyright", an optional (c) or ©, the year or years, then whoever holds it.
 COPYRIGHT = re.compile(
     r"Copyright\s+(?:\(c\)\s*|©\s*)?\d{4}(?:\s*[-–,]\s*\d{4})*\s+(?P<holder>.*)",
@@ -235,8 +238,8 @@ def check_m365(root: Path = ROOT) -> list[str]:
         return [f"Microsoft 365 package is incomplete: {error}"]
     if manifest.get("version") != M365_VERSION:
         problems.append(f"Microsoft 365 manifest version is {manifest.get('version')!r}, expected {M365_VERSION!r}")
-    if manifest.get("developer", {}).get("name") != HOLDER:
-        problems.append(f"Microsoft 365 developer.name must be {HOLDER!r}")
+    if manifest.get("developer", {}).get("name") != M365_PUBLISHER:
+        problems.append(f"Microsoft 365 developer.name must be {M365_PUBLISHER!r}, the Partner Center publisher name")
     names = {manifest.get("name", {}).get("short"), agent.get("name"), plugin.get("name_for_human")}
     if len(names) != 1:
         problems.append(f"Microsoft 365 names must match exactly across manifest, agent and plugin: {sorted(map(str, names))}")

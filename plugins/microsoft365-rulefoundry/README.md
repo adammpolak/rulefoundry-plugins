@@ -5,8 +5,12 @@ Teams, Copilot chat and Outlook share. It connects to the same OAuth-protected M
 the other packages (`https://app-api.rulefoundry.com/mcp/plugins`) and lists its ten public
 tools statically in `appPackage/mcp-tools.json`.
 
-**Status:** not yet submitted. It needs a Partner Center publisher account and a Microsoft 365
-tenant with Copilot to test in.
+**Status:** not yet submitted. The Partner Center publisher account exists (publisher name
+"RuleFoundry"), with its business verification still in review. Left to do: the OAuth client
+registration in that tenant, and a test in Copilot, which needs a Copilot licence.
+
+`developer.name` in the manifest is "RuleFoundry", not "RuleFoundry, Inc.": it must match the
+publisher name on the store listing, or Microsoft's validation fails it.
 
 ## Files
 
